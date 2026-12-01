@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marco Moscatelli · Biglietto da visita</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:clamp(16px,5vw,64px);background:#e8e4da;color:#202720;font:16px/1.55 system-ui,sans-serif}
+main{width:min(100%,760px);background:#faf7ee;border:1px solid #ccc6b8;box-shadow:0 24px 70px #332b211c}
+header{padding:clamp(24px,6vw,65px)}
+.role{font-size:.77rem;letter-spacing:.13em;text-transform:uppercase;color:#4e594d;margin:0 0 17px}
+h1{font:400 clamp(2.8rem,8vw,5.6rem)/.95 Georgia,serif;letter-spacing:-.06em;margin:0}
+.bio{max-width:49ch;margin:26px 0 20px}
+.tools{color:#4e594d;font-size:.85rem;margin:0 0 20px}
+a{color:#263d32;text-underline-offset:4px}
+figure{margin:0;background:#23342d;color:#f5eee0;border-top:4px solid #bd7355;padding:0 clamp(16px,4vw,36px) 18px}
+canvas{display:block;width:100%;height:clamp(245px,44vw,340px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:.82rem}
+button{color:inherit;background:transparent;border:1px solid #b7c7bd;border-radius:4px;padding:.4rem .8rem;font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #d88a64;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="role">Ingegnere edile e architetto · Direzione lavori · BIM</p>
+<h1>Marco Moscatelli</h1>
+<p class="bio">Mi occupo di direzione lavori e coordinamento della documentazione tecnica di cantiere. Sviluppo strumenti per automatizzare attività ripetitive, dalla gestione degli elaborati ai flussi di verifica e approvazione.</p>
+<p class="tools">Revit · Dynamo · Grasshopper · C# per Revit API · Python per Dynamo</p>
+<a href="https://github.com/McFlytelli">Profilo GitHub ↗</a>
+</header>
+<figure>
+<canvas id="model" tabindex="0" aria-label="Modello interattivo di una casetta" aria-describedby="hint">Casetta 3D con tetto a due falde, porta e finestre.</canvas>
+<figcaption><span id="hint">Clicca per ruotare, trascina o usa le frecce.</span><button id="reset" type="button">Vista iniziale</button></figcaption>
+</figure>
+</main>
+<script>
+const canvas = document.querySelector('#model');
+const context = canvas.getContext('2d');
+const initial = {yaw:0.58, pitch:0.38};
+let {yaw,pitch} = initial;
+let pointer = null;
+const faces = [];
+function face(points,color) { faces.push({points,color}); }
+function front(left,right,bottom,top,color) {
+  face([[left,bottom,0.905],[right,bottom,0.905],[right,top,0.905],[left,top,0.905]],color);
+}
+face([[-1.85,-.03,-1.5],[-1.85,-.03,1.5],[1.85,-.03,1.5],[1.85,-.03,-1.5]],'#71847a');
+face([[-1.2,0,.9],[1.2,0,.9],[1.2,1.12,.9],[0,1.88,.9],[-1.2,1.12,.9]],'#efe2c4');
+face([[1.2,0,-.9],[-1.2,0,-.9],[-1.2,1.12,-.9],[0,1.88,-.9],[1.2,1.12,-.9]],'#d5c7aa');
+face([[-1.2,0,-.9],[-1.2,0,.9],[-1.2,1.12,.9],[-1.2,1.12,-.9]],'#cfbc98');
+face([[1.2,0,.9],[1.2,0,-.9],[1.2,1.12,-.9],[1.2,1.12,.9]],'#dfceaa');
+face([[0,1.92,-1.02],[0,1.92,1.02],[-1.35,1.06,1.02],[-1.35,1.06,-1.02]].reverse(),'#a4563f');
+face([[0,1.92,1.02],[0,1.92,-1.02],[1.35,1.06,-1.02],[1.35,1.06,1.02]].reverse(),'#c87555');
+front(-.23,.23,.015,.69,'#514137');
+front(-.95,-.43,.44,.85,'#385754');
+front(.43,.95,.44,.85,'#385754');
+for(const [left,right] of [[-.95,-.43],[.43,.95]]) {
+  const middle=(left+right)/2;
+  front(middle-.016,middle+.016,.44,.85,'#efe2c4');
+}
+function rotate([x,y,z]) {
+  const horizontal=x*Math.cos(yaw)+z*Math.sin(yaw);
+  const depth=-x*Math.sin(yaw)+z*Math.cos(yaw);
+  const height=y-.7;
+  return [horizontal,height*Math.cos(pitch)-depth*Math.sin(pitch),
+    height*Math.sin(pitch)+depth*Math.cos(pitch)];
+}
+function draw() {
+  const {width,height}=canvas.getBoundingClientRect();
+  const pixelRatio=Math.min(devicePixelRatio || 1,2);
+  canvas.width=Math.round(width*pixelRatio);
+  canvas.height=Math.round(height*pixelRatio);
+  context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  const scale=Math.min(width/5.6,height/3.5);
+  for(let x=14;x<width;x+=19) {
+    for(let y=14;y<height;y+=19) {
+      context.fillStyle='#77908336';
+      context.fillRect(x,y,1,1);
+    }
+  }
+  const visible=faces.map(({points,color},index)=>{
+    const view=points.map(rotate);
+    const [a,b,c]=view;
+    const facing=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    const depth=view.reduce((sum,p)=>sum+p[2],0)/view.length;
+    return {view,color,facing,depth,index};
+  }).filter(surface=>surface.facing>0).sort((a,b)=>a.depth-b.depth || a.index-b.index);
+  // Draw the base before the walls and keep front details attached to their facade.
+  const order=visible.filter(surface=>surface.index===0)
+    .concat(visible.filter(surface=>surface.index>0 && surface.index<5),
+      visible.filter(surface=>surface.index>=7),
+      visible.filter(surface=>surface.index>=5 && surface.index<7));
+  for (const {view,color,index} of order) {
+    context.beginPath();
+    view.forEach(([x,y],i)=>{
+      const screenX=width/2+x*scale;
+      const screenY=height*.53-y*scale;
+      if(i===0) context.moveTo(screenX,screenY);
+      else context.lineTo(screenX,screenY);
+    });
+    context.closePath();
+    context.fillStyle=color;
+    context.fill();
+    if(index<7){
+      context.strokeStyle='#25332d';
+      context.lineWidth=1.2;
+      context.stroke();
+    }
+  }
+}
+function turn(dx,dy) {
+  yaw+=dx;
+  pitch=Math.max(.12,Math.min(1.25,pitch+dy));
+  draw();
+}
+canvas.addEventListener('pointerdown',event=>{
+  if(pointer || event.button!==0) return;
+  canvas.setPointerCapture(event.pointerId);
+  pointer={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+});
+canvas.addEventListener('pointermove',event=>{
+  if(pointer?.id!==event.pointerId) return;
+  const dx=event.clientX-pointer.x;
+  const dy=event.clientY-pointer.y;
+  if(!pointer.moved && Math.hypot(dx,dy)<4) return;
+  pointer={id:pointer.id,x:event.clientX,y:event.clientY,moved:true};
+  turn(dx*.012,dy*.009);
+});
+canvas.addEventListener('pointerup',event=>{
+  if(pointer?.id!==event.pointerId) return;
+  if(!pointer.moved) turn(Math.PI/4,0);
+  pointer=null;
+});
+canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
+canvas.addEventListener('keydown',event=>{
+  const steps={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]};
+  if(!steps[event.key]) return;
+  event.preventDefault();
+  turn(...steps[event.key]);
+});
+document.querySelector('#reset').addEventListener('click',()=>{
+  ({yaw,pitch}=initial);
+  draw();
+});
+new ResizeObserver(draw).observe(canvas);
+draw();
+</script>
+</body>
+</html>
