@@ -6,3 +6,4 @@ Mi occupo di direzione lavori e coordinamento della documentazione tecnica di ca
 
 **Strumenti** · Revit, Dynamo e Grasshopper  
 **Sviluppo** · C# per Revit API e Python per Dynamo
+[Apri il biglietto da visita](https://mcflytelli.github.io/Anima-Digitale/)
